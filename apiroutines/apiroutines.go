@@ -192,11 +192,11 @@ func LoginAndGetID(dmode bool) string {
 				fmt.Fprintf(os.Stderr, "\tYour ID is: %s", certificate)
 			}
 		} else {
-			fmt.Fprintf(os.Stderr, "You failed to login, check your credentials. AuthResponse %s.", authresp.Message)
+			fmt.Fprintf(os.Stderr, "\tYou failed to login, check your credentials. AuthResponse '%s'.\n", authresp.State)
 			certificate = ""
 		}
 	default:
-		fmt.Fprintf(os.Stderr, "You failed to login due to a web error, check the status code. Status: %d.", resp.StatusCode)
+		fmt.Fprintf(os.Stderr, "\tYou failed to login due to a web error, check the status code. Status: %d.\n", resp.StatusCode)
 		certificate = ""
 	}
 	return certificate
