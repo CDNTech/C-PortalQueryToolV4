@@ -1,0 +1,76 @@
+2024/03/06 At 03:18 Atlantic!
+This now works for JSON and CSV output to console or file.
+I had to tweak it to work with Excel because just piping the output to a file caused Unicode instead of UTF8 and that throws Excel for a loop for CSV's.
+For some stupid reason, they provide the *first* StatusUpdate, but not the *LAST* StatusUpdate when pulling device details.
+
+One has to get the group list that the device belongs to and search it and obtain it *that* way.
+Otherwise, I get the FW version (again, another list to get to do a lookup on that) but the PL name and the status for both.
+
+So, for the purposes at hand, to check on the last date/time checked in and FW name, I have to 
+expand the program to pull a few more requests and search those to get the values I desire.
+
+Before I quit for the "morning", I added reading in device IDs from a tab-separated file (what a cut from Excel ends up being) plus any on the command line.
+I *could* make it test and split on either all tabs or all spaces.
+-----------------------------------
+2024/03/06 07:53 ATL - up and at it again, I had set the alarm for walking up to Sobeys, but with 3 deliveries coming and rain, I will taxicab it up later.
+The next step is that first one, getting the group list into a searchable array / slice.
+I guess first things first, I have to figure out how to handle the case (like the one I am on) where the devices are in several groups.
+  I don't want to have to request that for every device un-necessarily.
+
+Ok, I did the above, grab group if it hasn't already been grabbed... retrieval and storage routine plus lookup routine.
+  Works like a charm to speed it up and lower data/query usage.
+I extended the structs with the originals as child structs and add the extra data.
+The one thing I haven't got so far from any of these stupid limited API queries is the hardware type. I have to query the *group list* to get *that*!
+
+I now have the hardware type. As I learn the API and how to use structs and reflection (Marshalling) to fill them, it is easy to extend. (DONE)
+I now want to sort the deviceIds so that the output is already sorted by CMUID. (DONE)
+I read the credentials in from file and complain if they aren't set that way or on the command line. (DONE)
+
+2024/03/06 18:33 - Shared to Travis, Luis and Rafael
+2024/03/06 Tested the refresh in the imported data. It refreshed.
+  I just wasn't sure if it kept the right associations when it refreshed - like after a sort.
+  Aha, it refreshed back to the same column locations too, so it doesn't keep track.. it just re-writes it.
+  
+2024/03/07 02:35 - I finally figured out why it wasn't marshalling the XML properly. I had to do an intermediate structure so that I could xml tag it.
+type GroupData struct {
+	AccountName  string `xml:"AccountName"`
+	CreateDate   string `xml:"CreateDate"`
+	Description  string `xml:"Description"`
+	Id           uint64 `xml:"Id"`
+	Name         string `xml:"Name"`
+	ProviderName string `xml:"ProviderName"`
+	Type         string `xml:"Type"`
+	Author       string `xml:"Author"`
+	DeviceType   string `xml:"DeviceType"`
+	DevicesCount int    `xml:"DevicesCount"`
+}
+
+type Message struct {
+	Groups []GroupData `xml:"GroupData"`
+}
+
+type GroupListResponseModel struct {
+	Messages  Message `xml:"message"`
+	State     string  `xml:"state"`
+	Timestamp float64 `xml:"timestamp"`
+}
+Tested - fixed up CSV headers and is working. Re-did my test Excel, as it did not pick up the changes.
+When I tried putting it into a .ps1 powershell file, I had issues.
+This was the end result for generating the HONAAU-3433 file.
+& 'C:\Users\patrick.buick\LocalDocs\Corporate\Device Documentation\Cellocator\C+PortalQueryTool\c+querytool.exe' -dest file -omode csv -iname "C:\Users\patrick.buick\LocalDocs\Corporate\Troubleshooting\HONAAU-3433 - ATS 76 AT1000 SRU\flamandev.txt" -oname "C:\Users\patrick.buick\LocalDocs\Corporate\Troubleshooting\HONAAU-3433 - ATS 76 AT1000 SRU\flaman.csv"
+I also had to update the program to look for the credentials.txt in the local directory *or* the executables' directory.
+
+Excel is now giving me grief about copy/paste special the values from the import - something about clipboard being in use by another program.
+It turns out that you can't paste links into a table. You have to un-table it, put them in, then make it a table again.
+I did the import with transform, un-tabled the main page, put the links in, re-tabled the main page and hid the import sheet and set the refresh on open setting.
+It works like a charm now.
+
+Status Decoding
+1 - Abort (Verified)
+2 - In Process (Verified)
+3 - Successfully Completed (Verified)
+4 - Failed
+5 - Normal Operation (Verified)
+6 - Interrupt  (Verified)
+7 - On Wait ?? Shows as 1 now... how could Abort have been verified?? Unless the numbers for FW and PL are *DIFFERENT* Or I messed up and was looking at PL words and FW number.
+
